@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Москва → Берлин · Умный поиск</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F5F2EC;
+  --surface: #FFFDF8;
+  --surface2: #F0EDE6;
+  --ink: #1A1814;
+  --ink2: #6B6760;
+  --ink3: #A8A49E;
+  --accent: #2B4EFF;
+  --accent-light: #EDF0FF;
+  --green: #1A6B3C;
+  --green-light: #E8F5EE;
+  --red: #C0392B;
+  --red-light: #FDEEEC;
+  --amber: #8B5A00;
+  --amber-light: #FFF4E0;
+  --border: rgba(26,24,20,0.1);
+  --border2: rgba(26,24,20,0.06);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* HEADER */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(245,242,236,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 56px;
+}
+.topbar-route {
+  font-family: 'Instrument Serif', serif;
+  font-size: 20px;
+  letter-spacing: -0.3px;
+}
+.topbar-route span { color: var(--ink3); font-style: italic; }
+.topbar-meta { font-size: 12px; color: var(--ink2); }
+.agent-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--accent);
+  background: var(--accent-light);
+  border-radius: 99px;
+  padding: 4px 12px;
+}
+.agent-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+
+/* LAYOUT */
+.main { display: grid; grid-template-columns: 300px 1fr; gap: 0; min-height: calc(100vh - 56px); }
+
+/* SIDEBAR */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1.5rem;
+  display: flex; flex-direction: column; gap: 1.5rem;
+  position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto;
+}
+.sidebar-section {}
+.sidebar-label {
+  font-size: 10px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--ink3);
+  margin-bottom: 0.75rem;
+}
+.agent-tip {
+  background: var(--accent-light);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 10px 12px;
+  font-size: 12px; color: #1E3ACC;
+  line-height: 1.5;
+  margin-bottom: 1rem;
+  animation: fadeIn .4s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+
+/* FILTER GROUPS */
+.filter-group { margin-bottom: 1.25rem; }
+.filter-group-title {
+  font-size: 12px; font-weight: 500; color: var(--ink2);
+  margin-bottom: 0.5rem;
+}
+.checkbox-list { display: flex; flex-direction: column; gap: 6px; }
+.checkbox-item {
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  transition: background .15s;
+  user-select: none;
+}
+.checkbox-item:hover { background: var(--surface2); }
+.checkbox-item input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+.checkbox-item label { cursor: pointer; font-size: 13px; flex: 1; }
+.tag-sm {
+  font-size: 10px; padding: 1px 6px; border-radius: 99px;
+  font-weight: 500;
+}
+.tag-works { background: var(--green-light); color: var(--green); }
+.tag-nope { background: var(--red-light); color: var(--red); }
+.tag-partial { background: var(--amber-light); color: var(--amber); }
+
+/* MILES INPUT */
+.miles-row {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+.miles-row .airline-name { font-size: 12px; flex: 1; color: var(--ink); }
+.miles-input {
+  width: 80px; border: 1px solid var(--border);
+  background: var(--surface); border-radius: 6px;
+  padding: 3px 7px; font-size: 12px; color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+}
+.miles-input:focus { outline: none; border-color: var(--accent); }
+.miles-equiv { font-size: 10px; color: var(--accent); font-weight: 500; }
+
+/* LAYOVER FILTER */
+.city-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.city-chip {
+  padding: 4px 10px; border-radius: 99px; font-size: 12px;
+  border: 1px solid var(--border);
+  cursor: pointer; transition: all .15s;
+  background: var(--surface);
+  user-select: none;
+}
+.city-chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* RESULTS AREA */
+.results-area { padding: 1.5rem 2rem; }
+
+.results-header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.results-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: 22px; letter-spacing: -0.3px;
+}
+.results-count { font-size: 12px; color: var(--ink2); }
+
+.sort-row { display: flex; gap: 8px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.sort-btn {
+  padding: 5px 12px; border-radius: 99px; font-size: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer; transition: all .15s;
+  font-family: 'DM Sans', sans-serif; color: var(--ink);
+}
+.sort-btn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.sort-btn:hover:not(.on) { background: var(--surface2); }
+
+/* FLIGHT CARD */
+.flight-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+  overflow: hidden;
+  transition: box-shadow .2s, transform .2s;
+  animation: slideIn .3s ease both;
+}
+.flight-card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.08); transform: translateY(-1px); }
+@keyframes slideIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.card-main {
+  display: grid; grid-template-columns: 1fr auto 1fr auto;
+  gap: 0; align-items: center; padding: 1.25rem 1.5rem;
+}
+.flight-endpoint {}
+.endpoint-time { font-size: 28px; font-family: 'Instrument Serif', serif; letter-spacing: -1px; line-height: 1; }
+.endpoint-city { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+.endpoint-date { font-size: 11px; color: var(--ink3); }
+
+.flight-middle { text-align: center; padding: 0 1.5rem; min-width: 200px; }
+.flight-duration { font-size: 12px; color: var(--ink2); margin-bottom: 6px; }
+.flight-line {
+  display: flex; align-items: center; gap: 6px; justify-content: center;
+}
+.line-seg { height: 1px; background: var(--border); flex: 1; }
+.stop-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  border: 2px solid; flex-shrink: 0;
+}
+.stop-dot.safe { border-color: var(--green); background: var(--green-light); }
+.stop-dot.risky { border-color: var(--red); background: var(--red-light); }
+.stop-dot.city { border-color: var(--accent); background: var(--accent-light); }
+.flight-stops-label { font-size: 11px; color: var(--ink3); margin-top: 6px; }
+
+.flight-price-col { text-align: right; padding-left: 1.5rem; border-left: 1px solid var(--border2); }
+.price-main { font-size: 26px; font-family: 'Instrument Serif', serif; letter-spacing: -0.5px; }
+.price-with-miles { font-size: 11px; color: var(--green); font-weight: 500; margin-top: 1px; }
+.price-payment { font-size: 11px; color: var(--ink2); margin-top: 3px; }
+.book-btn {
+  display: block; margin-top: 10px;
+  background: var(--accent); color: #fff;
+  border: none; border-radius: var(--radius-sm);
+  padding: 8px 16px; font-size: 12px; font-weight: 500;
+  cursor: pointer; text-align: center;
+  font-family: 'DM Sans', sans-serif;
+  transition: background .15s;
+  width: 100%;
+}
+.book-btn:hover { background: #1A3EE8; }
+
+/* AIRLINE BAR */
+.airline-bar {
+  background: var(--surface2);
+  padding: 8px 1.5rem;
+  display: flex; align-items: center; gap: 10px;
+  border-top: 1px solid var(--border2);
+  font-size: 12px; color: var(--ink2);
+  flex-wrap: wrap;
+}
+.airline-logo { font-weight: 500; color: var(--ink); }
+.miles-earn { color: var(--accent); }
+
+/* LAYOVER DETAILS */
+.layovers-section {
+  border-top: 1px solid var(--border2);
+  padding: 1rem 1.5rem;
+}
+.layover-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--border2);
+}
+.layover-item:last-child { border-bottom: none; }
+.layover-icon {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0; margin-top: 1px;
+}
+.layover-icon.safe { background: var(--green-light); }
+.layover-icon.risky { background: var(--red-light); }
+.layover-icon.city { background: var(--accent-light); }
+.layover-info { flex: 1; }
+.layover-city { font-size: 13px; font-weight: 500; }
+.layover-time { font-size: 12px; color: var(--ink2); }
+.layover-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 500; padding: 2px 8px;
+  border-radius: 99px; margin-top: 3px;
+}
+.layover-badge.safe { background: var(--green-light); color: var(--green); }
+.layover-badge.risky { background: var(--red-light); color: var(--red); }
+.layover-badge.city { background: var(--accent-light); color: var(--accent); }
+.city-walk-btn {
+  font-size: 11px; color: var(--accent);
+  background: none; border: 1px solid var(--accent);
+  border-radius: 99px; padding: 3px 10px; cursor: pointer;
+  margin-top: 5px; display: inline-block;
+  font-family: 'DM Sans', sans-serif;
+  transition: all .15s;
+}
+.city-walk-btn:hover { background: var(--accent); color: #fff; }
+
+/* SITES PANEL */
+.sites-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+.sites-header {
+  padding: 1rem 1.5rem; border-bottom: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sites-title { font-weight: 500; font-size: 14px; }
+.sites-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; }
+.site-item {
+  padding: 1rem; border-right: 1px solid var(--border2);
+  border-bottom: 1px solid var(--border2);
+}
+.site-item:nth-child(3n) { border-right: none; }
+.site-item:nth-last-child(-n+3) { border-bottom: none; }
+.site-name { font-weight: 500; font-size: 13px; margin-bottom: 6px; }
+.site-payment-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.payment-tag {
+  font-size: 10px; padding: 2px 7px; border-radius: 4px;
+  display: flex; align-items: center; gap: 3px;
+}
+.pt-ok { background: var(--green-light); color: var(--green); }
+.pt-no { background: var(--surface2); color: var(--ink3); text-decoration: line-through; }
+.site-link { font-size: 11px; color: var(--accent); text-decoration: none; margin-top: 6px; display: block; }
+.site-link:hover { text-decoration: underline; }
+
+/* AGENT MESSAGE */
+.agent-message {
+  background: var(--accent-light);
+  border-radius: var(--radius);
+  border: 1px solid rgba(43,78,255,0.15);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  font-size: 13px; color: #1E3ACC;
+  line-height: 1.6;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.agent-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; flex-shrink: 0; font-weight: 500;
+}
+
+/* WALK MODAL */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(26,24,20,0.5);
+  align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border-radius: 16px;
+  max-width: 520px; width: 100%; padding: 2rem;
+  animation: modalIn .25s ease;
+}
+@keyframes modalIn { from{opacity:0;transform:scale(.97)} to{opacity:1;transform:scale(1)} }
+.modal-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: 22px; margin-bottom: 0.5rem;
+}
+.modal-subtitle { font-size: 13px; color: var(--ink2); margin-bottom: 1.5rem; }
+.walk-stop {
+  display: flex; gap: 12px; margin-bottom: 1rem;
+  padding-bottom: 1rem; border-bottom: 1px dashed var(--border2);
+}
+.walk-stop:last-child { border-bottom: none; margin-bottom: 0; }
+.walk-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ink); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; flex-shrink: 0; font-weight: 500;
+}
+.walk-stop-name { font-size: 13px; font-weight: 500; }
+.walk-stop-desc { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+.walk-stop-time { font-size: 11px; color: var(--ink3); margin-top: 2px; }
+.modal-close {
+  width: 100%; margin-top: 1.5rem;
+  padding: 10px; background: var(--ink); color: #fff;
+  border: none; border-radius: var(--radius-sm);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  cursor: pointer;
+}
+.modal-total {
+  background: var(--surface2); border-radius: var(--radius-sm);
+  padding: 10px 12px; margin: 1rem 0;
+  font-size: 12px; color: var(--ink2);
+}
+
+/* DECISION HELPER */
+.decision-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.5rem;
+  margin-bottom: 1.5rem;
+  display: flex; gap: 1rem; align-items: center;
+  flex-wrap: wrap;
+}
+.decision-stat { text-align: center; }
+.decision-stat-val { font-family: 'Instrument Serif', serif; font-size: 22px; }
+.decision-stat-label { font-size: 11px; color: var(--ink2); }
+.decision-divider { width: 1px; height: 40px; background: var(--border); }
+
+/* BEST BADGE */
+.best-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--amber-light); color: var(--amber);
+  font-size: 10px; font-weight: 500; padding: 2px 8px;
+  border-radius: 99px; margin-bottom: 6px;
+}
+
+/* EXPAND TOGGLE */
+.expand-btn {
+  width: 100%; background: none; border: none;
+  border-top: 1px solid var(--border2);
+  padding: 8px; font-size: 12px; color: var(--ink2);
+  cursor: pointer; font-family: 'DM Sans', sans-serif;
+  transition: background .15s;
+}
+.expand-btn:hover { background: var(--surface2); }
+
+.hidden { display: none; }
+
+/* RESPONSIVE */
+@media(max-width:900px) {
+  .main { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-route">Москва <span>→</span> Берлин</div>
+  <div class="topbar-meta">1 пассажир · эконом · любые даты</div>
+  <div class="agent-badge"><div class="agent-dot"></div>Агент активен</div>
+</div>
+
+<div class="main">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+
+  <div class="agent-tip" id="agent-tip">
+    Я проанализировал ваши предпочтения и подготовил фильтры. Укажите мили — покажу реальную стоимость с учётом бонусов.
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Способ оплаты</div>
+    <div class="checkbox-list">
+      <label class="checkbox-item">
+        <input type="checkbox" checked onchange="updateFilters()">
+        <label>Российская карта (МИР)</label>
+        <span class="tag-sm tag-partial">частично</span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" checked onchange="updateFilters()">
+        <label>Международная карта</label>
+        <span class="tag-sm tag-works">везде</span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" onchange="updateFilters()">
+        <label>Alipay / WeChat Pay</label>
+        <span class="tag-sm tag-partial">3 сайта</span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" onchange="updateFilters()">
+        <label>Криптовалюта</label>
+        <span class="tag-sm tag-nope">редко</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Мои мили</div>
+    <div id="miles-form">
+      <div class="miles-row">
+        <span class="airline-name">✈ Aeroflot Bonus</span>
+        <input class="miles-input" type="number" placeholder="0" id="miles-afl" oninput="calcMiles()" value="18000">
+        <span class="miles-equiv" id="eq-afl">≈ 9 000 ₽</span>
+      </div>
+      <div class="miles-row">
+        <span class="airline-name">✈ Air Serbia Miles</span>
+        <input class="miles-input" type="number" placeholder="0" id="miles-air" oninput="calcMiles()" value="5000">
+        <span class="miles-equiv" id="eq-air">≈ 2 500 ₽</span>
+      </div>
+      <div class="miles-row">
+        <span class="airline-name">✈ Turkish Miles&amp;Smiles</span>
+        <input class="miles-input" type="number" placeholder="0" id="miles-thy" oninput="calcMiles()" value="0">
+        <span class="miles-equiv" id="eq-thy">—</span>
+      </div>
+      <div class="miles-row">
+        <span class="airline-name">✈ Finnair Plus</span>
+        <input class="miles-input" type="number" placeholder="0" id="miles-fin" oninput="calcMiles()" value="0">
+        <span class="miles-equiv" id="eq-fin">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Пересадка в городе</div>
+    <div class="city-chips" id="city-chips">
+      <div class="city-chip on" onclick="toggleCity(this,'IST')">Стамбул</div>
+      <div class="city-chip on" onclick="toggleCity(this,'BEG')">Белград</div>
+      <div class="city-chip on" onclick="toggleCity(this,'HEL')">Хельсинки</div>
+      <div class="city-chip on" onclick="toggleCity(this,'DXB')">Дубай</div>
+      <div class="city-chip on" onclick="toggleCity(this,'RIX')">Рига</div>
+      <div class="city-chip on" onclick="toggleCity(this,'VIE')">Вена</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Максимум пересадок</div>
+    <div class="checkbox-list">
+      <label class="checkbox-item">
+        <input type="radio" name="stops" value="0" onchange="updateFilters()"> <label>Прямой (нет вариантов)</label>
+      </label>
+      <label class="checkbox-item">
+        <input type="radio" name="stops" value="1" checked onchange="updateFilters()"> <label>1 пересадка</label>
+      </label>
+      <label class="checkbox-item">
+        <input type="radio" name="stops" value="2" onchange="updateFilters()"> <label>До 2 пересадок</label>
+      </label>
+    </div>
+  </div>
+
+</aside>
+
+<!-- RESULTS -->
+<main class="results-area">
+
+  <!-- AGENT MESSAGE -->
+  <div class="agent-message">
+    <div class="agent-avatar">AI</div>
+    <div>
+      <strong>Что я нашёл:</strong> нет ни одного прямого рейса — Россия и ЕС закрыли воздушное пространство. Все варианты с 1–2 пересадками. Лучший маршрут через Белград — Аэрофлот туда недоступен, но <strong>Air Serbia принимает МИР</strong> и у вас есть мили. Турецкие авиалинии — самый дешёвый вариант, но МИР не принимают, нужна наличка или Alipay.
+    </div>
+  </div>
+
+  <!-- DECISION BAR -->
+  <div class="decision-bar">
+    <div class="decision-stat">
+      <div class="decision-stat-val" id="stat-count">6</div>
+      <div class="decision-stat-label">вариантов</div>
+    </div>
+    <div class="decision-divider"></div>
+    <div class="decision-stat">
+      <div class="decision-stat-val" id="stat-min">28 900 ₽</div>
+      <div class="decision-stat-label">минимум</div>
+    </div>
+    <div class="decision-divider"></div>
+    <div class="decision-stat">
+      <div class="decision-stat-val" id="stat-miles">19 900 ₽</div>
+      <div class="decision-stat-label">лучшее с милями</div>
+    </div>
+    <div class="decision-divider"></div>
+    <div class="decision-stat">
+      <div class="decision-stat-val">2</div>
+      <div class="decision-stat-label">удобных пересадки</div>
+    </div>
+    <div class="decision-divider"></div>
+    <div class="decision-stat">
+      <div class="decision-stat-val">🏙 3</div>
+      <div class="decision-stat-label">города для прогулки</div>
+    </div>
+  </div>
+
+  <!-- SITES PANEL -->
+  <div class="sites-panel">
+    <div class="sites-header">
+      <div class="sites-title">Где искать билеты — по вашим способам оплаты</div>
+      <div style="font-size:12px;color:var(--ink2)">обновлено агентом</div>
+    </div>
+    <div class="sites-grid">
+      <div class="site-item">
+        <div class="site-name">Air Serbia</div>
+        <div class="site-payment-tags">
+          <span class="payment-tag pt-ok">✓ МИР</span>
+          <span class="payment-tag pt-ok">✓ Visa/MC</span>
+          <span class="payment-tag pt-no">Alipay</span>
+        </div>
+        <a class="site-link" href="#" onclick="return false">airserbia.com ↗</a>
+      </div>
+      <div class="site-item">
+        <div class="site-name">Turkish Airlines</div>
+        <div class="site-payment-tags">
+          <span class="payment-tag pt-no">МИР</span>
+          <span class="payment-tag pt-ok">✓ Visa/MC</span>
+          <span class="payment-tag pt-ok">✓ Alipay</span>
+        </div>
+        <a class="site-link" href="#" onclick="return false">turkishairlines.com ↗</a>
+      </div>
+      <div class="site-item">
+        <div class="site-name">Finnair</div>
+        <div class="site-payment-tags">
+          <span class="payment-tag pt-no">МИР</span>
+          <span class="payment-tag pt-ok">✓ Visa/MC</span>
+          <span class="payment-tag pt-no">Alipay</span>
+        </div>
+        <a class="site-link" href="#" onclick="return false">finnair.com ↗</a>
+      </div>
+      <div class="site-item">
+        <div class="site-name">Aviasales</div>
+        <div class="site-payment-tags">
+          <span class="payment-tag pt-ok">✓ МИР</span>
+          <span class="payment-tag pt-ok">✓ Visa/MC</span>
+          <span class="payment-tag pt-no">Alipay</span>
+        </div>
+        <a class="site-link" href="#" onclick="return false">aviasales.ru ↗</a>
+      </div>
+      <div class="site-item">
+        <div class="site-name">Trip.com</div>
+        <div class="site-payment-tags">
+          <span class="payment-tag pt-no">МИР</span>
+          <span class="payment-tag pt-ok">✓ Visa/MC</span>
+          <span class="payment-tag pt-ok">✓ Alipay</span>
+        </div>
+        <a class="site-link" href="#" onclick="return false">trip.com ↗</a>
+      </div>
+      <div class="site-item">
+        <div class="site-name">Kiwi.com</div>
+        <div class="site-payment-tags">
+          <span class="payment-tag pt-no">МИР</span>
+          <span class="payment-tag pt-ok">✓ Visa/MC</span>
+          <span class="payment-tag pt-ok">✓ Alipay</span>
+        </div>
+        <a class="site-link" href="#" onclick="return false">kiwi.com ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SORT -->
+  <div class="results-header">
+    <div class="results-title">Варианты перелёта</div>
+    <div class="results-count" id="results-count">6 вариантов</div>
+  </div>
+  <div class="sort-row">
+    <button class="sort-btn on" onclick="sort('price',this)">По цене</button>
+    <button class="sort-btn" onclick="sort('miles',this)">С учётом миль</button>
+    <button class="sort-btn" onclick="sort('duration',this)">По времени</button>
+    <button class="sort-btn" onclick="sort('layover',this)">Удобная пересадка</button>
+  </div>
+
+  <!-- FLIGHT CARDS -->
+  <div id="flights-container"></div>
+
+</main>
+</div>
+
+<!-- WALK MODAL -->
+<div class="modal-overlay" id="walk-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-city-name">Стамбул</div>
+    <div class="modal-subtitle" id="modal-subtitle">У вас 6 часов — отличное время для прогулки</div>
+    <div class="modal-total" id="modal-total">🕐 Маршрут ~4 часа · ~12 км · метро + пешком</div>
+    <div id="modal-stops"></div>
+    <button class="modal-close" onclick="closeModal()">Закрыть</button>
+  </div>
+</div>
+
+<script>
+const walks = {
+  IST: {
+    city: "Стамбул",
+    time: "У вас 6 ч — отличное время для прогулки",
+    total: "🕐 Маршрут ~4 часа · ~12 км · метро + пешком",
+    stops: [
+      { name: "Аэровокзал IST → Султанахмет", desc: "Метро M11 + M1, ~45 мин, 50 лир", time: "прибытие" },
+      { name: "Голубая мечеть", desc: "Вход бесплатный, не забудьте платок", time: "1 час" },
+      { name: "Айя-София", desc: "Снаружи — бесплатно, внутри — 25€", time: "45 мин" },
+      { name: "Базар Гранд Базар", desc: "Торг обязателен, хороший кофе у входа D", time: "1 час" },
+      { name: "Галатский мост → такси в аэропорт", desc: "Такси ~400 лир, 40 мин без пробок", time: "обратно" }
+    ]
+  },
+  BEG: {
+    city: "Белград",
+    time: "У вас 8 часов — можно выйти в город",
+    total: "🕐 Маршрут ~3.5 часа · 8 км · трамвай + пешком",
+    stops: [
+      { name: "Аэропорт → центр", desc: "Автобус A1, ~30 мин, 300 динар", time: "прибытие" },
+      { name: "Калемегданская крепость", desc: "Панорама слияния Савы и Дуная", time: "1 час" },
+      { name: "Кнез-Михайлова улица", desc: "Главная пешеходная, хорошие кафе", time: "45 мин" },
+      { name: "Скадарлия", desc: "Богемский квартал, отличная чевапчичи", time: "1.5 часа" },
+      { name: "Обратно в аэропорт", desc: "Такси ~1200 динар, 25 мин", time: "обратно" }
+    ]
+  },
+  HEL: {
+    city: "Хельсинки",
+    time: "У вас 5 часов — хватит на центр",
+    total: "🕐 Маршрут ~3 часа · 6 км · поезд + пешком",
+    stops: [
+      { name: "Аэропорт Вантаа → центр", desc: "Поезд I/P, 30 мин, 4.10€", time: "прибытие" },
+      { name: "Рыночная площадь", desc: "Лосось, морошка, финские сувениры", time: "45 мин" },
+      { name: "Кафедральный собор", desc: "Белый, неоклассика, красивый вид", time: "30 мин" },
+      { name: "Дизайн-квартал Пунавуори", desc: "Маарнинкату — лучший стрит-фуд", time: "1 час" },
+      { name: "Обратно в аэропорт", desc: "Поезд от ст. Helsinki Central", time: "обратно" }
+    ]
+  },
+  DXB: {
+    city: "Дубай",
+    time: "У вас 10 часов — достаточно для города",
+    total: "🕐 Маршрут ~5 часов · метро + пешком",
+    stops: [
+      { name: "Аэропорт DXB → метро", desc: "Красная линия, 10 мин, 5 дирхам", time: "прибытие" },
+      { name: "Dubai Mall + фонтаны", desc: "Фонтан работает каждые 30 мин вечером", time: "1.5 часа" },
+      { name: "Бурдж-Халифа (снаружи)", desc: "Вид бесплатный, билет наверх от 149 AED", time: "30 мин" },
+      { name: "Дубайский старый рынок — Голд Сук", desc: "Золото дешевле, чем кажется", time: "1.5 часа" },
+      { name: "Обратно в аэропорт", desc: "Метро или такси ~30 мин", time: "обратно" }
+    ]
+  }
+};
+
+const flightsData = [
+  {
+    id: 1,
+    airline: "Air Serbia",
+    airlineCode: "JU",
+    from: "SVO", to: "TXL",
+    dep: "08:15", arr: "14:40+1",
+    depCity: "Шереметьево", arrCity: "Берлин-Тегель",
+    duration: "12ч 25мин",
+    price: 31200,
+    milesAirline: "air",
+    milesEarn: "500 миль Air Serbia",
+    stops: [
+      { code: "BEG", city: "Белград", dur: "6ч 10мин", type: "city", label: "Выйти в город", airport: "Аэропорт Никола Тесла" }
+    ],
+    payment: "МИР, Visa/MC",
+    site: "airserbia.com",
+    best: true
+  },
+  {
+    id: 2,
+    airline: "Turkish Airlines",
+    airlineCode: "TK",
+    from: "SVO", to: "SXF",
+    dep: "11:30", arr: "19:55",
+    depCity: "Шереметьево", arrCity: "Берлин-Шёнефельд",
+    duration: "8ч 25мин",
+    price: 28900,
+    milesAirline: "thy",
+    milesEarn: "650 миль M&S",
+    stops: [
+      { code: "IST", city: "Стамбул", dur: "2ч 05мин", type: "safe", label: "Удобная", airport: "Аэропорт Стамбул" }
+    ],
+    payment: "Visa/MC, Alipay",
+    site: "turkishairlines.com",
+    best: false
+  },
+  {
+    id: 3,
+    airline: "Turkish Airlines",
+    airlineCode: "TK",
+    from: "DME", to: "SXF",
+    dep: "23:45", arr: "11:20+1",
+    depCity: "Домодедово", arrCity: "Берлин-Шёнефельд",
+    duration: "11ч 35мин",
+    price: 26400,
+    milesAirline: "thy",
+    milesEarn: "720 миль M&S",
+    stops: [
+      { code: "IST", city: "Стамбул", dur: "5ч 50мин", type: "city", label: "Выйти в город", airport: "Аэропорт Стамбул" }
+    ],
+    payment: "Visa/MC, Alipay",
+    site: "turkishairlines.com",
+    best: false
+  },
+  {
+    id: 4,
+    airline: "Finnair",
+    airlineCode: "AY",
+    from: "SVO", to: "TXL",
+    dep: "07:00", arr: "13:20",
+    depCity: "Шереметьево", arrCity: "Берлин-Тегель",
+    duration: "6ч 20мин",
+    price: 44800,
+    milesAirline: "fin",
+    milesEarn: "400 миль Finnair Plus",
+    stops: [
+      { code: "HEL", city: "Хельсинки", dur: "1ч 15мин", type: "risky", label: "⚠ Мало времени", airport: "Аэропорт Хельсинки-Вантаа" }
+    ],
+    payment: "Visa/MC",
+    site: "finnair.com",
+    best: false
+  },
+  {
+    id: 5,
+    airline: "Finnair",
+    airlineCode: "AY",
+    from: "SVO", to: "TXL",
+    dep: "14:20", arr: "23:45",
+    depCity: "Шереметьево", arrCity: "Берлин-Тегель",
+    duration: "9ч 25мин",
+    price: 41500,
+    milesAirline: "fin",
+    milesEarn: "400 миль Finnair Plus",
+    stops: [
+      { code: "HEL", city: "Хельсинки", dur: "5ч 40мин", type: "city", label: "Выйти в город", airport: "Аэропорт Хельсинки-Вантаа" }
+    ],
+    payment: "Visa/MC",
+    site: "finnair.com",
+    best: false
+  },
+  {
+    id: 6,
+    airline: "Air Arabia via Dubai",
+    airlineCode: "G9",
+    from: "VKO", to: "SXF",
+    dep: "16:00", arr: "13:30+1",
+    depCity: "Внуково", arrCity: "Берлин-Шёнефельд",
+    duration: "21ч 30мин",
+    price: 34700,
+    milesAirline: null,
+    milesEarn: null,
+    stops: [
+      { code: "DXB", city: "Дубай", dur: "10ч 00мин", type: "city", label: "Выйти в город", airport: "Аэропорт Дубай (DXB)" },
+      { code: "SHJ", city: "Шарджа", dur: "1ч 30мин", type: "risky", label: "⚠ Риск опоздать", airport: "Аэропорт Шарджа" }
+    ],
+    payment: "Visa/MC, Alipay",
+    site: "airarabia.com",
+    best: false
+  }
+];
+
+const milesRates = { afl: 0.5, air: 0.5, thy: 0.5, fin: 0.45 };
+
+function calcMiles() {
+  ['afl','air','thy','fin'].forEach(k => {
+    const val = parseInt(document.getElementById('miles-'+k).value) || 0;
+    const equiv = Math.round(val * milesRates[k] / 100) * 100;
+    const el = document.getElementById('eq-'+k);
+    el.textContent = equiv > 0 ? `≈ ${equiv.toLocaleString('ru')} ₽` : '—';
+  });
+  renderFlights();
+}
+
+function getMilesDiscount(airlineCode) {
+  const map = { air: 'air', thy: 'thy', fin: 'fin', afl: 'afl' };
+  const k = map[airlineCode];
+  if (!k) return 0;
+  const val = parseInt(document.getElementById('miles-'+k)?.value) || 0;
+  return Math.round(val * milesRates[k]);
+}
+
+let currentSort = 'price';
+let activeCities = new Set(['IST','BEG','HEL','DXB','RIX','VIE']);
+
+function toggleCity(el, code) {
+  el.classList.toggle('on');
+  if (activeCities.has(code)) activeCities.delete(code);
+  else activeCities.add(code);
+}
+
+function sort(type, btn) {
+  currentSort = type;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderFlights();
+}
+
+function updateFilters() { renderFlights(); }
+
+function getEffectivePrice(f) {
+  const disc = getMilesDiscount(f.milesAirline);
+  return Math.max(0, f.price - disc);
+}
+
+function renderFlights() {
+  let flights = [...flightsData];
+  
+  // sort
+  if (currentSort === 'price') {
+    flights.sort((a,b) => a.price - b.price);
+  } else if (currentSort === 'miles') {
+    flights.sort((a,b) => getEffectivePrice(a) - getEffectivePrice(b));
+  } else if (currentSort === 'duration') {
+    const mins = d => { const m = d.match(/(\d+)ч\s*(\d+)?/); return m ? parseInt(m[1])*60+(parseInt(m[2])||0) : 999; };
+    flights.sort((a,b) => mins(a.duration) - mins(b.duration));
+  } else if (currentSort === 'layover') {
+    const score = f => f.stops.some(s=>s.type==='city') ? 0 : f.stops.some(s=>s.type==='safe') ? 1 : 2;
+    flights.sort((a,b) => score(a)-score(b));
+  }
+
+  const container = document.getElementById('flights-container');
+  container.innerHTML = '';
+  
+  let minPrice = Infinity, minMiles = Infinity;
+  flights.forEach(f => {
+    if (f.price < minPrice) minPrice = f.price;
+    const ep = getEffectivePrice(f);
+    if (ep < minMiles) minMiles = ep;
+  });
+  
+  document.getElementById('stat-min').textContent = minPrice.toLocaleString('ru') + ' ₽';
+  document.getElementById('stat-miles').textContent = minMiles.toLocaleString('ru') + ' ₽';
+  document.getElementById('stat-count').textContent = flights.length;
+  document.getElementById('results-count').textContent = flights.length + ' вариантов';
+
+  flights.forEach((f, i) => {
+    const disc = getMilesDiscount(f.milesAirline);
+    const ep = getEffectivePrice(f);
+    const card = document.createElement('div');
+    card.className = 'flight-card';
+    card.style.animationDelay = (i*0.06)+'s';
+
+    // build stops line
+    let stopDots = '';
+    f.stops.forEach(s => {
+      stopDots += `<div class="line-seg"></div><div class="stop-dot ${s.type}" title="${s.city}"></div>`;
+    });
+    stopDots += '<div class="line-seg"></div>';
+
+    // layovers html
+    let layoversHtml = '';
+    f.stops.forEach(s => {
+      const canWalk = s.type === 'city' && walks[s.code];
+      const walkBtn = canWalk ? `<button class="city-walk-btn" onclick="openWalk('${s.code}')">🗺 Придумать маршрут прогулки</button>` : '';
+      layoversHtml += `
+        <div class="layover-item">
+          <div class="layover-icon ${s.type}">${s.type==='city'?'🏙':s.type==='risky'?'⚠':'✓'}</div>
+          <div class="layover-info">
+            <div class="layover-city">${s.city} · ${s.airport}</div>
+            <div class="layover-time">Ожидание ${s.dur}</div>
+            <div><span class="layover-badge ${s.type}">${s.label}</span></div>
+            ${walkBtn}
+          </div>
+        </div>`;
+    });
+
+    const bestHtml = f.best ? `<div class="best-badge">⭐ Лучший вариант для МИР</div>` : '';
+    const milesHtml = disc > 0 ? `<div class="price-with-miles">С милями: ${ep.toLocaleString('ru')} ₽ (−${disc.toLocaleString('ru')} ₽)</div>` : '';
+    const earnHtml = f.milesEarn ? `<span class="miles-earn">+ ${f.milesEarn}</span>` : '';
+
+    card.innerHTML = `
+      <div class="card-main">
+        <div class="flight-endpoint">
+          <div class="endpoint-time">${f.dep}</div>
+          <div class="endpoint-city">${f.from} · ${f.depCity}</div>
+        </div>
+        <div class="flight-middle">
+          <div class="flight-duration">${f.duration}</div>
+          <div class="flight-line">${stopDots}</div>
+          <div class="flight-stops-label">${f.stops.length} пересадк${f.stops.length===1?'а':'и'}</div>
+        </div>
+        <div class="flight-endpoint" style="text-align:right">
+          <div class="endpoint-time">${f.arr}</div>
+          <div class="endpoint-city">${f.to} · ${f.arrCity}</div>
+        </div>
+        <div class="flight-price-col">
+          ${bestHtml}
+          <div class="price-main">${f.price.toLocaleString('ru')} ₽</div>
+          ${milesHtml}
+          <div class="price-payment">💳 ${f.payment}</div>
+          <button class="book-btn" onclick="window.open('#','_blank')">Купить на ${f.site}</button>
+        </div>
+      </div>
+      <div class="airline-bar">
+        <span class="airline-logo">${f.airline}</span>
+        <span style="color:var(--border);font-size:16px;">·</span>
+        <span>${f.from} → ${f.to}</span>
+        ${earnHtml}
+      </div>
+      <div class="layovers-section" id="lay-${f.id}">
+        ${layoversHtml}
+      </div>`;
+    
+    container.appendChild(card);
+  });
+}
+
+function openWalk(code) {
+  const w = walks[code];
+  if (!w) return;
+  document.getElementById('modal-city-name').textContent = w.city;
+  document.getElementById('modal-subtitle').textContent = w.time;
+  document.getElementById('modal-total').textContent = w.total;
+  const stopsEl = document.getElementById('modal-stops');
+  stopsEl.innerHTML = w.stops.map((s, i) => `
+    <div class="walk-stop">
+      <div class="walk-num">${i+1}</div>
+      <div>
+        <div class="walk-stop-name">${s.name}</div>
+        <div class="walk-stop-desc">${s.desc}</div>
+        <div class="walk-stop-time">⏱ ${s.time}</div>
+      </div>
+    </div>`).join('');
+  document.getElementById('walk-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('walk-modal').classList.remove('open');
+}
+
+document.getElementById('walk-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// init
+calcMiles();
+</script>
+</body>
+</html>
