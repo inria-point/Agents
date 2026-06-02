@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Маршрут · Планировщик поездки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Geologica:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --sand: #EDE8DF;
+  --sand2: #E0D9CE;
+  --paper: #F7F4EF;
+  --ink: #1C1915;
+  --ink2: #6A6560;
+  --ink3: #AAA49D;
+  --accent: #C8502A;
+  --accent2: #E8956A;
+  --map-bg: #D6CEBC;
+  --green: #3A6B45;
+  --border: rgba(28,25,21,0.12);
+  --r: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body {
+  font-family: 'Geologica', sans-serif;
+  background: var(--sand);
+  color: var(--ink);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* TOP BAR */
+.topbar {
+  height: 52px;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 1.5rem;
+  gap: 1.5rem;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.topbar-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+  flex: 1;
+}
+.topbar-meta {
+  font-size: 12px;
+  color: rgba(255,255,255,0.5);
+}
+.topbar-days {
+  font-size: 12px;
+  color: var(--accent2);
+  font-weight: 500;
+}
+
+/* MAIN LAYOUT */
+.layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* LEFT PANEL */
+.left {
+  background: var(--paper);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.panel-label {
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--ink3);
+}
+.total-badge {
+  font-size: 12px;
+  color: var(--ink2);
+}
+
+/* CITY LIST */
+.city-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem 0;
+}
+.city-list::-webkit-scrollbar { width: 4px; }
+.city-list::-webkit-scrollbar-track { background: transparent; }
+.city-list::-webkit-scrollbar-thumb { background: var(--sand2); border-radius: 2px; }
+
+.city-item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  padding: 0 1.25rem;
+  cursor: pointer;
+  transition: background 0.15s;
+  animation: fadeSlide 0.3s ease both;
+}
+.city-item:hover { background: var(--sand); }
+.city-item.active { background: var(--sand); }
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* CONNECTOR LINE */
+.connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0.75rem 0 0;
+  width: 36px;
+  flex-shrink: 0;
+}
+.conn-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2.5px solid var(--accent);
+  background: var(--paper);
+  margin-top: 22px;
+  flex-shrink: 0;
+  transition: background 0.2s;
+  position: relative;
+  z-index: 1;
+}
+.city-item.active .conn-dot,
+.city-item:hover .conn-dot {
+  background: var(--accent);
+}
+.conn-line {
+  width: 2px;
+  flex: 1;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--accent) 0, var(--accent) 5px,
+    transparent 5px, transparent 10px
+  );
+  min-height: 20px;
+}
+.city-item:last-child .conn-line { display: none; }
+
+/* CITY CARD CONTENT */
+.city-content {
+  flex: 1;
+  padding: 0.875rem 0 0.875rem 0;
+}
+.city-num {
+  font-size: 10px;
+  color: var(--ink3);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 2px;
+}
+.city-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+.city-country {
+  font-size: 12px;
+  color: var(--ink2);
+  margin-top: 1px;
+}
+.city-nights {
+  font-size: 12px;
+  color: var(--accent);
+  margin-top: 4px;
+  font-weight: 500;
+}
+.city-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.highlight-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  background: var(--sand);
+  border-radius: 99px;
+  color: var(--ink2);
+  border: 1px solid var(--border);
+}
+
+/* CITY ACTIONS */
+.city-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: center;
+  padding: 0.875rem 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.city-item:hover .city-actions { opacity: 1; }
+.action-btn {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.15s;
+  color: var(--ink2);
+}
+.action-btn:hover { background: var(--sand2); color: var(--ink); }
+.action-btn.danger:hover { background: #ffeeed; color: #c0392b; border-color: #c0392b; }
+
+/* ADD CITY */
+.add-section {
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.add-btn {
+  width: 100%;
+  padding: 9px;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink2);
+  font-size: 13px;
+  font-family: 'Geologica', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.add-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(200,80,42,0.04); }
+
+/* DETAIL PANEL inside left (city detail) */
+.city-detail {
+  border-top: 1px solid var(--border);
+  padding: 1rem 1.25rem;
+  background: var(--sand);
+  flex-shrink: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  animation: slideUp 0.25s ease;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.detail-city-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  margin-bottom: 0.5rem;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.detail-stat {
+  background: var(--paper);
+  border-radius: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+}
+.detail-stat-val { font-size: 14px; font-weight: 500; }
+.detail-stat-label { font-size: 11px; color: var(--ink2); margin-top: 1px; }
+.detail-must { font-size: 12px; color: var(--ink2); line-height: 1.6; }
+.detail-must strong { color: var(--ink); }
+
+/* RIGHT: MAP */
+.map-area {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  flex: 1;
+}
+#map-svg { width: 100%; height: 100%; display: block; }
+.svg-pin { cursor: pointer; transition: transform 0.15s; transform-origin: center bottom; }
+.svg-pin:hover { transform: translateY(-2px) scale(1.1); }
+
+/* DROPDOWN */
+.dropdown-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0,0,0,0.3);
+  align-items: center;
+  justify-content: center;
+}
+.dropdown-overlay.open { display: flex; }
+.dropdown-box {
+  background: var(--paper);
+  border-radius: 14px;
+  width: 360px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  animation: modalPop 0.2s ease;
+}
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.dropdown-header {
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.dropdown-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+}
+.dropdown-close {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--ink2);
+  display: flex; align-items: center; justify-content: center;
+}
+.dropdown-close:hover { background: var(--sand); }
+
+.dropdown-insert-label {
+  padding: 8px 1.25rem 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink3);
+}
+.insert-positions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 1.25rem 0.75rem;
+}
+.pos-btn {
+  padding: 4px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--sand);
+  font-size: 12px;
+  cursor: pointer;
+  font-family: 'Geologica', sans-serif;
+  color: var(--ink2);
+  transition: all 0.15s;
+}
+.pos-btn.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.city-options {
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 0.5rem 0;
+}
+.city-option {
+  display: flex;
+  align-items: center;
+  padding: 10px 1.25rem;
+  cursor: pointer;
+  transition: background 0.12s;
+  gap: 10px;
+}
+.city-option:hover { background: var(--sand); }
+.city-option.disabled { opacity: 0.35; pointer-events: none; }
+.opt-flag { font-size: 20px; flex-shrink: 0; }
+.opt-info { flex: 1; }
+.opt-name { font-size: 14px; font-weight: 500; }
+.opt-desc { font-size: 11px; color: var(--ink2); }
+
+/* NIGHTS CONTROLS */
+.nights-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.nights-btn {
+  width: 22px; height: 22px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink2);
+  transition: all 0.1s;
+}
+.nights-btn:hover { background: var(--sand2); color: var(--ink); }
+.nights-val { font-size: 13px; font-weight: 500; min-width: 20px; text-align: center; }
+
+/* MOVE */
+.move-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink3);
+  padding: 6px 0 0;
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">✈ Моя поездка</div>
+  <div class="topbar-meta" id="route-summary">Москва → ... → Москва</div>
+  <div class="topbar-days" id="total-days">0 дней</div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: ROUTE LIST -->
+  <div class="left">
+    <div class="panel-header">
+      <span class="panel-label">Маршрут</span>
+      <span class="total-badge" id="city-count">5 городов</span>
+    </div>
+
+    <div class="city-list" id="city-list"></div>
+
+    <div class="add-section">
+      <button class="add-btn" onclick="openAdd(null)">
+        <span>+</span> Добавить город
+      </button>
+    </div>
+
+    <div class="city-detail" id="city-detail" style="display:none;"></div>
+  </div>
+
+  <!-- RIGHT: MAP -->
+  <div class="map-area">
+    <svg id="map-svg" viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;display:block;">
+      <defs>
+        <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#B8D4E8"/>
+          <stop offset="100%" stop-color="#9EC4DC"/>
+        </linearGradient>
+        <filter id="landShadow" x="-5%" y="-5%" width="110%" height="110%">
+          <feDropShadow dx="1" dy="2" stdDeviation="3" flood-color="#00000022"/>
+        </filter>
+        <marker id="arr" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+          <circle cx="3.5" cy="3.5" r="2" fill="#C8502A" opacity="0.8"/>
+        </marker>
+      </defs>
+
+      <!-- SEA -->
+      <rect width="800" height="560" fill="url(#seaGrad)"/>
+
+      <!-- Grid lines (lat/lon) -->
+      <g stroke="rgba(255,255,255,0.25)" stroke-width="0.5">
+        <!-- lon lines every 10deg: -10,0,10,20,30,40,50 -->
+        <line x1="57"  y1="0" x2="57"  y2="560"/>
+        <line x1="171" y1="0" x2="171" y2="560"/>
+        <line x1="286" y1="0" x2="286" y2="560"/>
+        <line x1="400" y1="0" x2="400" y2="560"/>
+        <line x1="514" y1="0" x2="514" y2="560"/>
+        <line x1="629" y1="0" x2="629" y2="560"/>
+        <line x1="743" y1="0" x2="743" y2="560"/>
+        <!-- lat lines every 5deg: 35,40,45,50,55,60,65,70 -->
+        <line x1="0" y1="503" x2="800" y2="503"/><!-- 35N -->
+        <line x1="0" y1="431" x2="800" y2="431"/><!-- 40N -->
+        <line x1="0" y1="359" x2="800" y2="359"/><!-- 45N -->
+        <line x1="0" y1="287" x2="800" y2="287"/><!-- 50N -->
+        <line x1="0" y1="215" x2="800" y2="215"/><!-- 55N -->
+        <line x1="0" y1="144" x2="800" y2="144"/><!-- 60N -->
+        <line x1="0" y1="72"  x2="800" y2="72"/> <!-- 65N -->
+      </g>
+
+      <!-- LAND MASSES -->
+      <!-- Helper: lon→x = (lon+15)/70*800, lat→y = (72-lat)/39*560 -->
+
+      <!-- IBERIAN PENINSULA -->
+      <path d="M 86 370 L 114 344 L 143 330 L 171 316 L 200 302 L 214 316 L 229 344
+               L 243 358 L 243 385 L 229 413 L 200 427 L 171 441 L 143 434 L 114 420
+               L 86 399 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.8" filter="url(#landShadow)"/>
+      <!-- Portugal overlay -->
+      <path d="M 86 370 L 100 351 L 114 344 L 114 385 L 114 420 L 86 399 Z"
+            fill="#CFC4A0" stroke="#B8AD90" stroke-width="0.5"/>
+
+      <!-- FRANCE -->
+      <path d="M 171 316 L 214 295 L 257 274 L 286 267 L 314 274 L 314 302
+               L 300 330 L 286 344 L 257 358 L 229 358 L 214 344 L 200 330 L 214 316 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.8" filter="url(#landShadow)"/>
+
+      <!-- UK + IRELAND rough -->
+      <path d="M 157 215 L 171 200 L 186 195 L 200 200 L 200 215 L 186 230 L 171 244 L 157 237 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.7"/>
+      <path d="M 129 222 L 143 215 L 143 230 L 129 237 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.7"/>
+
+      <!-- BENELUX + GERMANY + DENMARK -->
+      <path d="M 257 202 L 286 188 L 329 181 L 357 188 L 371 215 L 357 244
+               L 343 267 L 314 274 L 286 267 L 257 260 L 243 237 L 257 215 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.8" filter="url(#landShadow)"/>
+
+      <!-- SCANDINAVIA rough -->
+      <path d="M 286 108 L 314 80 L 343 58 L 386 44 L 414 58 L 414 94
+               L 400 122 L 386 151 L 371 165 L 357 172 L 343 165 L 329 151
+               L 314 137 L 300 122 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.7"/>
+      <!-- Sweden/Norway extra -->
+      <path d="M 371 101 L 400 72 L 429 58 L 457 72 L 457 108 L 443 137
+               L 429 158 L 414 165 L 400 158 L 386 144 Z"
+            fill="#CECA9E" stroke="#B8AD90" stroke-width="0.7"/>
+      <!-- Finland -->
+      <path d="M 443 94 L 471 65 L 500 51 L 529 65 L 529 101 L 514 130
+               L 500 151 L 471 158 L 457 144 L 443 122 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.7"/>
+
+      <!-- POLAND + BALTICS + CZECHIA + AUSTRIA + SLOVAKIA -->
+      <path d="M 357 188 L 400 174 L 443 167 L 471 181 L 486 208 L 471 237
+               L 443 251 L 414 258 L 386 258 L 357 251 L 343 230 L 343 208 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.8" filter="url(#landShadow)"/>
+
+      <!-- BELARUS + UKRAINE + MOLDOVA -->
+      <path d="M 471 158 L 514 151 L 557 158 L 600 174 L 629 195 L 629 230
+               L 614 258 L 586 272 L 557 279 L 529 272 L 500 265 L 471 258
+               L 457 237 L 457 208 L 471 181 Z"
+            fill="#CECA9E" stroke="#B8AD90" stroke-width="0.8" filter="url(#landShadow)"/>
+
+      <!-- RUSSIA (western part) -->
+      <path d="M 514 108 L 557 80 L 614 65 L 671 72 L 714 94 L 743 122
+               L 743 165 L 729 202 L 700 222 L 671 230 L 643 222 L 614 215
+               L 586 222 L 557 215 L 529 208 L 514 181 L 500 158 L 514 130 Z"
+            fill="#D6CBA6" stroke="#B8AD90" stroke-width="0.8" filter="url(#landShadow)"/>
+
+      <!-- SWITZERLAND + ITALY -->
+      <path d="M 286 302 L 314 295 L 329 316 L 329 344 L 314 372 L 300 399
+               L 286 420 L 271 441 L 271 420 L 271 399 L 271 372 L 271 344
+               L 271 316 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.7" filter="url(#landShadow)"/>
+      <!-- Italy boot -->
+      <path d="M 300 358 L 314 344 L 343 330 L 357 344 L 357 372 L 343 399
+               L 329 420 L 314 441 L 300 455 L 286 448 L 286 420 L 286 399 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.7"/>
+      <!-- Sicily -->
+      <path d="M 314 462 L 329 455 L 343 462 L 343 476 L 329 483 L 314 476 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.6"/>
+
+      <!-- BALKANS + HUNGARY + ROMANIA -->
+      <path d="M 371 258 L 400 244 L 429 237 L 457 244 L 471 265 L 471 295
+               L 457 323 L 443 344 L 414 358 L 386 365 L 357 358 L 343 337
+               L 343 309 L 357 287 L 371 272 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.8" filter="url(#landShadow)"/>
+      <!-- Greece -->
+      <path d="M 400 358 L 429 344 L 443 365 L 443 392 L 429 413 L 414 427
+               L 400 420 L 386 406 L 386 385 L 400 372 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.7"/>
+      <!-- Crete -->
+      <path d="M 414 448 L 443 441 L 457 448 L 443 462 L 414 462 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.5"/>
+
+      <!-- TURKEY -->
+      <path d="M 471 309 L 514 295 L 557 288 L 600 295 L 629 316 L 643 344
+               L 629 365 L 600 372 L 571 372 L 543 358 L 514 344 L 486 330
+               L 471 316 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.8" filter="url(#landShadow)"/>
+
+      <!-- NORTH AFRICA (Morocco, Algeria, Tunisia, Libya strip) -->
+      <path d="M 86 496 L 200 489 L 329 483 L 457 483 L 557 489 L 629 496
+               L 629 560 L 86 560 Z"
+            fill="#E0D4A8" stroke="#C8BC8A" stroke-width="0.5"/>
+
+      <!-- CAUCASUS rough -->
+      <path d="M 614 280 L 643 272 L 671 279 L 686 295 L 671 309 L 643 309
+               L 614 302 Z"
+            fill="#CECA9E" stroke="#B8AD90" stroke-width="0.6"/>
+
+      <!-- CYPRUS -->
+      <path d="M 529 392 L 543 385 L 557 392 L 557 406 L 543 413 L 529 406 Z"
+            fill="#D4C9A8" stroke="#B8AD90" stroke-width="0.5"/>
+
+      <!-- MEDITERRANEAN labels -->
+      <text x="220" y="480" font-size="11" fill="rgba(60,100,140,0.6)"
+            font-family="Georgia,serif" font-style="italic">Средиземное море</text>
+      <text x="100" y="170" font-size="10" fill="rgba(60,100,140,0.6)"
+            font-family="Georgia,serif" font-style="italic">Атлантика</text>
+      <text x="440" y="130" font-size="10" fill="rgba(60,100,140,0.6)"
+            font-family="Georgia,serif" font-style="italic">Балтийское море</text>
+      <text x="530" y="240" font-size="10" fill="rgba(60,100,140,0.55)"
+            font-family="Georgia,serif" font-style="italic">Чёрное море</text>
+
+      <!-- ROUTE + PINS drawn by JS -->
+      <g id="route-group">
+        <path id="route-shadow" fill="none" stroke="rgba(200,80,42,0.15)" stroke-width="8" stroke-linecap="round"/>
+        <path id="route-path"   fill="none" stroke="#C8502A" stroke-width="2.5"
+              stroke-dasharray="7 5" stroke-linecap="round" opacity="0.85"/>
+      </g>
+      <g id="pins-group"></g>
+    </svg>
+  </div>
+</div>
+
+<!-- ADD/REPLACE MODAL -->
+<div class="dropdown-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="dropdown-box">
+    <div class="dropdown-header">
+      <div class="dropdown-title" id="modal-title">Добавить город</div>
+      <button class="dropdown-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="dropdown-insert-label">Вставить после позиции</div>
+    <div class="insert-positions" id="insert-positions"></div>
+
+    <div class="dropdown-insert-label">Выберите город</div>
+    <div class="city-options" id="city-options"></div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const ALL_CITIES = [
+  {
+    id: 'MOW', lat: 55.751, lng: 37.618, name: 'Москва',        country: 'Россия',       flag: '🇷🇺',
+    nights: 0, x: 430, y: 118,
+    desc: 'Столица России, отправная точка маршрута',
+    budget: '~8 000 ₽/день', best: 'Май–Сентябрь',
+    must: ['Красная площадь и Кремль', 'Третьяковская галерея', 'ВДНХ и парк Горького', 'Маршрут по Чистым прудам'],
+    tags: ['история', 'музеи', 'еда']
+  },
+  {
+    id: 'IST', lat: 41.015, lng: 28.979, name: 'Стамбул',       country: 'Турция',        flag: '🇹🇷',
+    nights: 3, x: 430, y: 230,
+    desc: 'Город на двух континентах, ворота между Востоком и Западом',
+    budget: '~5 000 ₽/день', best: 'Апрель–Июнь, Сентябрь–Октябрь',
+    must: ['Айя-София и Голубая мечеть', 'Гранд Базар', 'Принцевы острова', 'Босфорский круиз'],
+    tags: ['архитектура', 'кухня', 'история']
+  },
+  {
+    id: 'ATH', lat: 37.983, lng: 23.727, name: 'Афины',         country: 'Греция',        flag: '🇬🇷',
+    nights: 3, x: 390, y: 248,
+    desc: 'Колыбель европейской цивилизации',
+    budget: '~6 500 ₽/день', best: 'Март–Май, Октябрь–Ноябрь',
+    must: ['Акрополь и Парфенон', 'Музей Акрополя', 'Монастираки', 'Ужин в Плаке'],
+    tags: ['античность', 'море', 'вино']
+  },
+  {
+    id: 'ROM', lat: 41.902, lng: 12.496, name: 'Рим',           country: 'Италия',        flag: '🇮🇹',
+    nights: 4, x: 310, y: 200,
+    desc: 'Вечный город: 2 800 лет истории за каждым углом',
+    budget: '~7 000 ₽/день', best: 'Апрель–Июнь, Сентябрь–Октябрь',
+    must: ['Колизей и Форум', 'Ватикан и Сикстинская капелла', 'Фонтан Треви', 'Галерея Боргезе'],
+    tags: ['история', 'еда', 'искусство']
+  },
+  {
+    id: 'BCN', lat: 41.385, lng: 2.173, name: 'Барселона',     country: 'Испания',       flag: '🇪🇸',
+    nights: 4, x: 210, y: 195,
+    desc: 'Гауди, море и лучшая еда в Европе',
+    budget: '~7 500 ₽/день', best: 'Апрель–Июнь, Сентябрь–Октябрь',
+    must: ['Саграда Фамилия', 'Парк Гуэль', 'Ла Рамбла и Борн', 'Пляж Барселонета'],
+    tags: ['архитектура', 'пляж', 'nightlife']
+  },
+  {
+    id: 'LIS', lat: 38.717, lng: -9.142, name: 'Лиссабон',      country: 'Португалия',   flag: '🇵🇹',
+    nights: 3, x: 150, y: 215,
+    desc: 'Меланхоличный и уютный: фаду, азулежу, паштел де ната',
+    budget: '~5 500 ₽/день', best: 'Апрель–Июнь, Сентябрь',
+    must: ['Алфама и замок Сан-Жоржи', 'Трамвай 28', 'Синтра (день)', 'Рынок Таймс-сквер'],
+    tags: ['атмосфера', 'еда', 'архитектура']
+  },
+  {
+    id: 'PAR', lat: 48.856, lng: 2.352, name: 'Париж',         country: 'Франция',       flag: '🇫🇷',
+    nights: 4, x: 238, y: 158,
+    desc: 'Говорить излишне. Ехать обязательно.',
+    budget: '~9 000 ₽/день', best: 'Апрель–Июнь, Сентябрь',
+    must: ['Эйфелева башня (вечером)', 'Лувр (раннее утро)', 'Монмартр', 'Musée d\u2019Orsay'],
+    tags: ['искусство', 'еда', 'романтика']
+  },
+  {
+    id: 'AMS', lat: 52.37, lng: 4.895, name: 'Амстердам',     country: 'Нидерланды',   flag: '🇳🇱',
+    nights: 3, x: 268, y: 130,
+    desc: 'Каналы, велосипеды и мировые музеи',
+    budget: '~8 500 ₽/день', best: 'Апрель–Май (тюльпаны), Июнь–Август',
+    must: ['Рейксмузей', 'Дом Анны Франк', 'Иорданский квартал', 'Кёкенхоф (весной)'],
+    tags: ['каналы', 'музеи', 'велосипеды']
+  },
+  {
+    id: 'VIE', lat: 48.208, lng: 16.373, name: 'Вена',          country: 'Австрия',       flag: '🇦🇹',
+    nights: 3, x: 328, y: 155,
+    desc: 'Имперская роскошь, кофейни и Бетховен',
+    budget: '~7 500 ₽/день', best: 'Март–Май, Сентябрь–Октябрь',
+    must: ['Шёнбрунн', 'Kunsthistorisches Museum', 'Венский Пратер', 'Концерт в Wiener Musikverein'],
+    tags: ['музыка', 'архитектура', 'кухня']
+  },
+  {
+    id: 'PRG', lat: 50.075, lng: 14.437, name: 'Прага',         country: 'Чехия',         flag: '🇨🇿',
+    nights: 3, x: 330, y: 140,
+    desc: 'Средневековый центр, пиво и панорамы',
+    budget: '~4 500 ₽/день', best: 'Май–Июнь, Сентябрь',
+    must: ['Пражский Град', 'Карлов мост (утром)', 'Вацлавская площадь', 'Злата уличка'],
+    tags: ['история', 'пиво', 'архитектура']
+  },
+  {
+    id: 'BUD', lat: 47.498, lng: 19.04, name: 'Будапешт',      country: 'Венгрия',       flag: '🇭🇺',
+    nights: 3, x: 350, y: 155,
+    desc: 'Термальные купальни, рулет и Дунай',
+    budget: '~4 000 ₽/день', best: 'Май–Октябрь',
+    must: ['Купальни Сечени', 'Рыбацкий бастион', 'Большой рынок', 'Круиз по Дунаю'],
+    tags: ['термы', 'еда', 'история']
+  },
+  {
+    id: 'DUB', lat: 25.204, lng: 55.27, name: 'Дубай',         country: 'ОАЭ',           flag: '🇦🇪',
+    nights: 3, x: 560, y: 290,
+    desc: 'Между пустыней и будущим: Бурдж-Халифа и старый Дейра',
+    budget: '~10 000 ₽/день', best: 'Ноябрь–Март',
+    must: ['Бурдж-Халифа (закат)', 'Дейра Голд Сук', 'Desert Safari', 'Dubai Frame'],
+    tags: ['шоппинг', 'архитектура', 'пустыня']
+  },
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let route = [
+  {...ALL_CITIES.find(c=>c.id==='MOW'), nights: 0},
+  {...ALL_CITIES.find(c=>c.id==='IST'), nights: 3},
+  {...ALL_CITIES.find(c=>c.id==='ROM'), nights: 4},
+  {...ALL_CITIES.find(c=>c.id==='BCN'), nights: 4},
+  {...ALL_CITIES.find(c=>c.id==='LIS'), nights: 3},
+];
+let activeCity = null;
+let addInsertAfter = 0;
+let replaceIndex = null;
+
+// ─── RENDER LIST ────────────────────────────────────────────────────────────
+function renderList() {
+  const list = document.getElementById('city-list');
+  list.innerHTML = '';
+
+  route.forEach((city, i) => {
+    const isFirst = i === 0;
+    const isLast  = i === route.length - 1;
+    const isActive = activeCity === i;
+
+    const item = document.createElement('div');
+    item.className = 'city-item' + (isActive ? ' active' : '');
+    item.onclick = () => selectCity(i);
+
+    // nights control (not for first)
+    const nightsHtml = !isFirst ? `
+      <div class="nights-control">
+        <button class="nights-btn" onclick="event.stopPropagation();changeNights(${i},-1)">−</button>
+        <span class="nights-val">${city.nights}</span>
+        <button class="nights-btn" onclick="event.stopPropagation();changeNights(${i},1)">+</button>
+        <span style="font-size:11px;color:var(--ink3)">ноч.</span>
+      </div>` : '';
+
+    const tagsHtml = city.tags.map(t=>`<span class="highlight-tag">${t}</span>`).join('');
+
+    item.innerHTML = `
+      <div class="connector">
+        <div class="conn-dot"></div>
+        <div class="conn-line"></div>
+      </div>
+      <div class="city-content">
+        <div class="city-num">Город ${i+1}</div>
+        <div class="city-name">${city.flag} ${city.name}</div>
+        <div class="city-country">${city.country}</div>
+        ${!isFirst ? `<div class="city-nights">${city.nights} ночей</div>` : '<div class="city-nights" style="color:var(--ink3)">начало</div>'}
+        ${nightsHtml}
+        <div class="city-highlights">${tagsHtml}</div>
+      </div>
+      <div class="city-actions">
+        ${!isFirst && !isLast ? `<button class="action-btn" title="Вверх" onclick="event.stopPropagation();moveCity(${i},-1)">↑</button>` : '<div style="width:28px"></div>'}
+        ${!isFirst && i < route.length-1 ? `<button class="action-btn" title="Вниз" onclick="event.stopPropagation();moveCity(${i},1)">↓</button>` : '<div style="width:28px"></div>'}
+        <button class="action-btn" title="Заменить" onclick="event.stopPropagation();openReplace(${i})">⇄</button>
+        ${!isFirst ? `<button class="action-btn danger" title="Удалить" onclick="event.stopPropagation();removeCity(${i})">✕</button>` : ''}
+      </div>`;
+
+    list.appendChild(item);
+  });
+
+  updateSummary();
+  renderMap();
+  if (activeCity !== null) renderDetail(activeCity);
+}
+
+// ─── INTERACTIONS ────────────────────────────────────────────────────────────
+function selectCity(i) {
+  activeCity = activeCity === i ? null : i;
+  renderList();
+  const det = document.getElementById('city-detail');
+  if (activeCity !== null) {
+    det.style.display = 'block';
+    renderDetail(activeCity);
+  } else {
+    det.style.display = 'none';
+  }
+}
+
+function renderDetail(i) {
+  const c = route[i];
+  document.getElementById('city-detail').innerHTML = `
+    <div class="detail-city-name">${c.flag} ${c.name}</div>
+    <div class="detail-grid">
+      <div class="detail-stat">
+        <div class="detail-stat-val">${c.budget}</div>
+        <div class="detail-stat-label">Бюджет</div>
+      </div>
+      <div class="detail-stat">
+        <div class="detail-stat-val">${c.best.split(',')[0]}</div>
+        <div class="detail-stat-label">Лучший сезон</div>
+      </div>
+    </div>
+    <div class="detail-must">
+      <strong>Обязательно посетить:</strong><br>
+      ${c.must.map((m,j)=>`${j+1}. ${m}`).join('<br>')}
+    </div>`;
+}
+
+function changeNights(i, delta) {
+  route[i].nights = Math.max(1, route[i].nights + delta);
+  renderList();
+}
+
+function moveCity(i, dir) {
+  const j = i + dir;
+  if (j < 1 || j >= route.length) return;
+  [route[i], route[j]] = [route[j], route[i]];
+  if (activeCity === i) activeCity = j;
+  else if (activeCity === j) activeCity = i;
+  renderList();
+}
+
+function removeCity(i) {
+  route.splice(i, 1);
+  if (activeCity === i) activeCity = null;
+  else if (activeCity > i) activeCity--;
+  document.getElementById('city-detail').style.display = 'none';
+  renderList();
+}
+
+// ─── ADD / REPLACE MODAL ─────────────────────────────────────────────────────
+function openAdd(afterIndex) {
+  replaceIndex = null;
+  addInsertAfter = afterIndex !== null ? afterIndex : route.length - 1;
+  document.getElementById('modal-title').textContent = 'Добавить город';
+  buildInsertPositions();
+  buildCityOptions();
+  document.getElementById('modal').classList.add('open');
+}
+
+function openReplace(i) {
+  replaceIndex = i;
+  document.getElementById('modal-title').textContent = `Заменить: ${route[i].name}`;
+  document.getElementById('insert-positions').innerHTML = '<em style="font-size:12px;color:var(--ink3);padding:0 1.25rem;">Позиция сохраняется</em>';
+  buildCityOptions();
+  document.getElementById('modal').classList.add('open');
+}
+
+function buildInsertPositions() {
+  const el = document.getElementById('insert-positions');
+  el.innerHTML = route.map((c,i) =>
+    `<button class="pos-btn${addInsertAfter===i?' sel':''}"
+      onclick="selectInsertPos(${i})">${i===0?'В начало':('После '+c.name)}</button>`
+  ).join('');
+}
+
+function selectInsertPos(i) {
+  addInsertAfter = i;
+  buildInsertPositions();
+}
+
+function buildCityOptions() {
+  const el = document.getElementById('city-options');
+  const usedIds = new Set(route.map(c=>c.id));
+  el.innerHTML = ALL_CITIES.map(c => {
+    const used = usedIds.has(c.id);
+    return `<div class="city-option${used?' disabled':''}" onclick="pickCity('${c.id}')">
+      <span class="opt-flag">${c.flag}</span>
+      <div class="opt-info">
+        <div class="opt-name">${c.name}</div>
+        <div class="opt-desc">${c.country} · ${c.budget}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function pickCity(id) {
+  const city = ALL_CITIES.find(c => c.id === id);
+  if (!city) return;
+
+  if (replaceIndex !== null) {
+    const nights = route[replaceIndex].nights;
+    route[replaceIndex] = {...city, nights};
+  } else {
+    const insertAt = addInsertAfter + 1;
+    route.splice(insertAt, 0, {...city, nights: 3});
+  }
+
+  closeModal();
+  renderList();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  replaceIndex = null;
+}
+
+// ─── SUMMARY ─────────────────────────────────────────────────────────────────
+function updateSummary() {
+  const total = route.reduce((s,c)=>s+c.nights, 0);
+  document.getElementById('total-days').textContent = total + ' дней';
+  document.getElementById('city-count').textContent = route.length + ' городов';
+  const names = route.map(c=>c.name);
+  const short = names.length > 3
+    ? names[0] + ' → ' + names[1] + ' → … → ' + names[names.length-1]
+    : names.join(' → ');
+  document.getElementById('route-summary').textContent = short;
+}
+
+// ─── MAP (SVG) ────────────────────────────────────────────────────────────────
+// Projection: viewBox 800x560, covering lon -15..55, lat 33..72
+const MAP_LON_MIN = -15, MAP_LON_MAX = 55;
+const MAP_LAT_MIN = 33,  MAP_LAT_MAX = 72;
+const MAP_W = 800, MAP_H = 560;
+
+function project(lat, lng) {
+  const x = (lng - MAP_LON_MIN) / (MAP_LON_MAX - MAP_LON_MIN) * MAP_W;
+  const y = (MAP_LAT_MAX - lat) / (MAP_LAT_MAX - MAP_LAT_MIN) * MAP_H;
+  return { x, y };
+}
+
+function renderMap() {
+  const pinsGroup  = document.getElementById('pins-group');
+  const routePath  = document.getElementById('route-path');
+  const routeShadow = document.getElementById('route-shadow');
+  pinsGroup.innerHTML = '';
+
+  if (route.length === 0) { routePath.setAttribute('d',''); routeShadow.setAttribute('d',''); return; }
+
+  const pts = route.map(c => project(c.lat, c.lng));
+
+  // Smooth curved path using quadratic bezier midpoints
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const mx = ((pts[i-1].x + pts[i].x) / 2).toFixed(1);
+    const my = ((pts[i-1].y + pts[i].y) / 2).toFixed(1);
+    d += ` Q ${pts[i-1].x.toFixed(1)} ${pts[i-1].y.toFixed(1)} ${mx} ${my}`;
+  }
+  d += ` L ${pts[pts.length-1].x.toFixed(1)} ${pts[pts.length-1].y.toFixed(1)}`;
+
+  routePath.setAttribute('d', d);
+  routeShadow.setAttribute('d', d);
+
+  const NS = 'http://www.w3.org/2000/svg';
+
+  route.forEach((city, i) => {
+    const { x, y } = project(city.lat, city.lng);
+    const isActive = activeCity === i;
+
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'svg-pin');
+    g.style.cursor = 'pointer';
+    g.onclick = () => selectCity(i);
+
+    // Shadow circle
+    const shadow = document.createElementNS(NS, 'ellipse');
+    shadow.setAttribute('cx', x); shadow.setAttribute('cy', y + 14);
+    shadow.setAttribute('rx', '8'); shadow.setAttribute('ry', '3');
+    shadow.setAttribute('fill', 'rgba(0,0,0,0.15)');
+    g.appendChild(shadow);
+
+    // Pin teardrop shape
+    const pin = document.createElementNS(NS, 'path');
+    const r = 11;
+    // teardrop: circle at (x,y-r) with pointed bottom at (x, y+4)
+    pin.setAttribute('d', `M ${x} ${y+5} C ${x-r} ${y} ${x-r} ${y-r*2} ${x} ${y-r*2-2} C ${x+r} ${y-r*2} ${x+r} ${y} ${x} ${y+5} Z`);
+    pin.setAttribute('fill', isActive ? '#C8502A' : '#F7F4EF');
+    pin.setAttribute('stroke', '#C8502A');
+    pin.setAttribute('stroke-width', '2');
+    g.appendChild(pin);
+
+    // Number inside pin
+    const txt = document.createElementNS(NS, 'text');
+    txt.setAttribute('x', x); txt.setAttribute('y', y - 10);
+    txt.setAttribute('text-anchor', 'middle');
+    txt.setAttribute('dominant-baseline', 'central');
+    txt.setAttribute('font-size', '10');
+    txt.setAttribute('font-weight', '600');
+    txt.setAttribute('font-family', 'Geologica, sans-serif');
+    txt.setAttribute('fill', isActive ? '#fff' : '#C8502A');
+    txt.textContent = i + 1;
+    g.appendChild(txt);
+
+    // City name label
+    const labelBg = document.createElementNS(NS, 'rect');
+    const nameLen = city.name.length * 6.5 + 10;
+    labelBg.setAttribute('x', x - nameLen/2); labelBg.setAttribute('y', y + 9);
+    labelBg.setAttribute('width', nameLen); labelBg.setAttribute('height', 16);
+    labelBg.setAttribute('rx', '4');
+    labelBg.setAttribute('fill', 'rgba(247,244,239,0.95)');
+    labelBg.setAttribute('stroke', 'rgba(28,25,21,0.12)');
+    labelBg.setAttribute('stroke-width', '0.5');
+    g.appendChild(labelBg);
+
+    const label = document.createElementNS(NS, 'text');
+    label.setAttribute('x', x); label.setAttribute('y', y + 19);
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('font-size', '10');
+    label.setAttribute('font-family', 'Geologica, sans-serif');
+    label.setAttribute('font-weight', '500');
+    label.setAttribute('fill', '#1C1915');
+    label.textContent = city.name;
+    g.appendChild(label);
+
+    pinsGroup.appendChild(g);
+  });
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+renderList();
+</script>
+</body>
+</html>
